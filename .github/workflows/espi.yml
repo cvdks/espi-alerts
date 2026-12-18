@@ -14,6 +14,10 @@ concurrency:
   group: espi
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: write   # tylko dla kroku keepalive
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -43,3 +47,14 @@ jobs:
         with:
           path: state.json
           key: espi-state-${{ github.run_id }}
+
+      # GitHub wyłącza zaplanowane workflowy po 60 dniach bez aktywności w repo.
+      # Raz dziennie (ok. 6:00 UTC) potwierdzamy, że workflow ma działać dalej.
+      - name: Keepalive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "06" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/espi.yml/enable" || true
+          fi
