@@ -3,7 +3,12 @@ name: ESPI alerts
 on:
   schedule:
     - cron: "*/5 * * * *"   # co 5 minut (GitHub potrafi opóźniać uruchomienia)
-  workflow_dispatch: {}      # ręczne uruchomienie z zakładki Actions
+  workflow_dispatch:         # ręczne uruchomienie z zakładki Actions
+    inputs:
+      test:
+        description: "Wyślij testowe powiadomienie"
+        type: boolean
+        default: true
 
 concurrency:
   group: espi
@@ -28,7 +33,9 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python3 espi_alerts.py --once
+        run: |
+          if [ "${{ inputs.test }}" = "true" ]; then python3 espi_alerts.py --test; fi
+          python3 espi_alerts.py --once
 
       - name: Zapisz stan
         if: always() && hashFiles('state.json') != ''
