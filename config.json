@@ -1,10 +1,17 @@
 {
-  "companies": [],
+  "companies": [
+    "PLDINPL00011",
+    "PLDGNST00012",
+    "PLMRBUD00015",
+    "PLMSTSD00019",
+    "PLKETY000011"
+  ],
   "keywords": [],
   "notify_all": false,
   "ntfy_topic": "",
   "ntfy_priority": "high",
   "interval_seconds": 60,
   "telegram_token": "",
-  "telegram_chat_id": ""
+  "telegram_chat_id": "",
+  "_spolki": "Dino Polska, Diagnostyka, Mirbud, Polimex Mostostal, Grupa Kęty (wpisy w companies to ich kody ISIN)"
 }
