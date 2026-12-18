@@ -1,0 +1,10 @@
+{
+  "companies": [],
+  "keywords": [],
+  "notify_all": false,
+  "ntfy_topic": "",
+  "ntfy_priority": "high",
+  "interval_seconds": 60,
+  "telegram_token": "",
+  "telegram_chat_id": ""
+}
