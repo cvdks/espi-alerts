@@ -25,7 +25,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_FILE = os.environ.get("ESPI_CONFIG", os.path.join(HERE, "config.json"))
@@ -34,6 +34,10 @@ STATE_FILE = os.environ.get("ESPI_STATE", os.path.join(HERE, "state.json"))
 GPW = "https://www.gpw.pl"
 LIST_URL = GPW + "/ajaxindex.php"
 UA = "Mozilla/5.0 (espi-alerts; personal use)"
+
+RETRY_DELAYS = (5, 15, 30)   # sekundy przerwy między kolejnymi próbami pobrania listy
+ONCE_LIMIT = 300             # przy --once przerwy między sprawdzeniami bywają wielogodzinne
+MAX_SILENCE = timedelta(hours=12)   # dopiero po tylu godzinach bez udanego sprawdzenia --once kończy się błędem
 
 
 def log(msg):
@@ -93,7 +97,20 @@ def fetch_reports(limit=50):
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         text = r.read().decode("utf-8", "replace")
-    return parse_reports(text)
+    reports = parse_reports(text)
+    if not reports:
+        raise ValueError("pusta lista z GPW (zmiana strony lub chwilowy błąd)")
+    return reports
+
+
+def fetch_with_retry(limit):
+    for delay in RETRY_DELAYS:
+        try:
+            return fetch_reports(limit)
+        except Exception as e:
+            log(f"Nie udało się pobrać listy z GPW ({e}), ponawiam za {delay} s.")
+            time.sleep(delay)
+    return fetch_reports(limit)
 
 
 def _clean(s):
@@ -202,14 +219,20 @@ def notify_report(cfg, r):
 
 # ------------------------------------------------------------------- główna pętla
 
-def check_once(cfg, state):
-    reports = fetch_reports()
-    if not reports:
-        log("Pusta lista z GPW (zmiana strony lub chwilowy błąd).")
-        return
+def checked_recently(state):
+    try:
+        return datetime.now() - datetime.fromisoformat(state["last_check"]) < MAX_SILENCE
+    except (KeyError, ValueError):
+        return False
+
+
+def check_once(cfg, state, limit=50):
+    reports = fetch_with_retry(limit)
     seen = set(state.get("seen", []))
     first_run = not seen
-    new = [r for r in reversed(reports) if r["id"] not in seen]   # od najstarszego
+    # Raporty starsze niż najstarszy zapamiętany nie są nowe, tylko lista sięga dalej wstecz.
+    oldest = min(seen, default=0)
+    new = [r for r in reversed(reports) if r["id"] not in seen and r["id"] > oldest]   # od najstarszego
 
     if first_run:
         log(f"Pierwsze uruchomienie: zapamiętuję {len(reports)} obecnych raportów, bez powiadomień.")
@@ -254,7 +277,13 @@ def main():
 
     state = load_state()
     if args.once:
-        check_once(cfg, state)
+        try:
+            check_once(cfg, state, ONCE_LIMIT)
+        except Exception as e:
+            if not checked_recently(state):
+                raise
+            log(f"Sprawdzenie nieudane ({e}). Ostatnie udane: {state['last_check']}. "
+                "Zaległe raporty nadrobi następne uruchomienie.")
         return
 
     log(f'Start. Obserwowane spółki: {", ".join(cfg["companies"]) or "(wszystkie)"}')

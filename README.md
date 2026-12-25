@@ -80,8 +80,12 @@ Darmowy serwer działający 24/7 (np. Oracle Cloud Free Tier, Raspberry Pi w dom
    *Settings → Secrets and variables → Actions → New repository secret*, nazwa `NTFY_TOPIC`.
 3. W zakładce *Actions* włącz workflow i uruchom go raz ręcznie (*Run workflow*).
 
-Uwaga: GitHub uruchamia zadania „co 5 minut” z opóźnieniem, często 5–15 minut, a w godzinach szczytu
-czasem nawet dłużej. Do alertów „od razu” lepsza jest opcja A.
+Uwaga: GitHub nie gwarantuje uruchamiania „co 5 minut”. W tym repozytorium przerwy między uruchomieniami
+wynosiły w praktyce około 3–10 godzin, więc alert może przyjść z kilkugodzinnym opóźnieniem.
+Do alertów „od razu” lepsza jest opcja A.
+
+Gdy gpw.pl nie odpowiada, skrypt ponawia próbę, a zaległe raporty nadrabia przy następnym uruchomieniu.
+Kończy się błędem (i mailem z GitHuba) dopiero, gdy od co najmniej 12 godzin nie udało się żadne sprawdzenie.
 
 ## Telegram zamiast (lub obok) ntfy
 
@@ -93,5 +97,5 @@ Utwórz bota przez @BotFather, wyślij mu dowolną wiadomość, odczytaj swój `
 
 - Źródłem jest strona GPW. Raport trafia tam zwykle w ciągu kilku minut od publikacji w ESPI,
   ale płatne serwisy z bezpośrednim dostępem do PAP mogą być o chwilę szybsze.
-- Jeśli GPW zmieni wygląd strony, skrypt może przestać rozpoznawać raporty (zobaczysz w logu „Pusta lista”).
+- Jeśli GPW zmieni wygląd strony, skrypt może przestać rozpoznawać raporty (zobaczysz w logu „pusta lista”).
 - Raporty z NewConnect (EBI) też są na tej liście.
